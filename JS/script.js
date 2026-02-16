@@ -1,68 +1,82 @@
-const apiKey ="0600b3fb09fd342e93b185403ddb38d0";
-// const apiUrl ="https://api.openweathermap.org/data/2.5/weather?&units=metric&q=";
+const apiKey = "0600b3fb09fd342e93b185403ddb38d0";
+const apiUrl = "https://api.openweathermap.org/data/2.5/weather";
+
 const searchBox = document.querySelector(".search input");
 const searchBtn = document.querySelector(".search button");
 const weatherIcon = document.querySelector(".weather-icon");
+const weatherCard = document.querySelector(".weather");
+const errorBox = document.querySelector(".error");
+const cityText = document.querySelector(".city");
+const tempText = document.querySelector(".temp");
+const humidityText = document.querySelector(".humidity");
+const windText = document.querySelector(".wind");
 
-async function checkWeather(city){
-    try{
-        // const response = await fetch(apiUrl + city + `&appid=${apiKey}`);
-        const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?&units=metric&q=${city}&appid=${apiKey}`);
-        if(!response.ok){
-            console.log("HTTP Error:",response.status);
-            // return null;
-        }
-        const data = await response.json();
-        console.log(data);
-        if(response.status === 404){
-            document.querySelector(".error").style.display = "block";
-            document.querySelector(".weather").style.display = "none";
+const weatherIcons = {
+    Clouds: "images/clouds.png",
+    Clear: "images/clear.png",
+    Rain: "images/rain.png",
+    Drizzle: "images/drizzle.png",
+    Mist: "images/mist.png",
+    Snow: "images/snow.png"
+};
 
-        }else{
-            document.querySelector(".city").innerHTML = data.name;
-            document.querySelector(".temp").innerHTML = Math.round(data.main.temp)  + "°c";
-            document.querySelector(".humidity").innerHTML = data.main.humidity + "%";
-            document.querySelector(".wind").innerHTML = data.wind.speed + " km/h";
-
-            document.querySelector(".weather").style.display = "block";
-            document.querySelector(".error").style.display = "none";
-
-            return data;
-        }
-    }catch(error){
-        console.log("Network Error: ",error);
-        // return null;
-    }
-
-
-
-
-}
-async function showWeather(){
-    try{
-        const weather = await checkWeather(searchBox.value);
-        // const weatherS =weather.weather[0].main ;
-        console.log(weather);
-        if(weather.weather[0].main === "Clouds"){
-            weatherIcon.src = "images/clouds.png";
-        }else if(weather.weather[0].main === "Clear"){
-            weatherIcon.src = "images/clear.png";
-        }else if(weather.weather[0].main === "Rain"){
-            weatherIcon.src = "images/rain.png";
-        }else if(weather.weather[0].main === "Drizzle"){
-            weatherIcon.src = "images/drizzle.png";
-        }else if(weather.weather[0].main === "Mist"){
-            weatherIcon.src = "images/mist.png";
-        }else if(weather.weather[0].main === "Snow"){
-            weatherIcon.src = "images/snow.png";
-        }
-
-    }catch(error){
-        console.log("ShowData Error",error);
-    }
-
+function setErrorState() {
+    errorBox.style.display = "block";
+    weatherCard.style.display = "none";
 }
 
-searchBtn.addEventListener("click", () => {
-    showWeather();
+function setWeatherState() {
+    errorBox.style.display = "none";
+    weatherCard.style.display = "block";
+}
+
+async function fetchWeather(city) {
+    const query = encodeURIComponent(city.trim());
+    const response = await fetch(`${apiUrl}?units=metric&q=${query}&appid=${apiKey}`);
+    const data = await response.json();
+    console.log(data);
+
+    if (!response.ok) {
+        throw new Error("HTTP ERROR: " + response.status);
+    }
+    return data;
+}
+
+function renderWeather(weather) {
+    cityText.textContent = weather.name;
+    tempText.textContent = `${Math.round(weather.main.temp)}°C`;
+    humidityText.textContent = `${weather.main.humidity}%`;
+    windText.textContent = `${weather.wind.speed} km/h`;
+
+    const condition = weather.weather[0].main;
+
+    if (weatherIcons[condition]) {
+        weatherIcon.src = weatherIcons[condition];
+    } else {
+        weatherIcon.src = "images/clouds.png";
+    }
+}
+
+async function showWeather() {
+    const city = searchBox.value.trim();
+    if (!city) {
+        setErrorState();
+        return;
+    }
+
+    try {
+        const weather = await fetchWeather(city);
+        renderWeather(weather);
+        setWeatherState();
+    } catch (error) {
+        console.error("Weather fetch failed:", error);
+        setErrorState();
+    }
+}
+
+searchBtn.addEventListener("click", showWeather);
+searchBox.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        showWeather();
+    }
 });
